@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanternfall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=DM+Mono:wght@400;500&family=Newsreader:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a two-ink risograph festival poster on newsprint. Blue does the
+   structure, red does the light, and where they overprint you get plum.
+   Single-theme on purpose: the paper is the world. */
+:root {
+  color-scheme: light;
+  /* inks and paper */
+  --paper: #eeeadf;
+  --paper-2: #e3ddcd;
+  --blue: #2e49a0;          /* riso Medium Blue */
+  --red: #ef4f3a;           /* riso Bright Red */
+  --dim: color-mix(in srgb, var(--paper) 52%, var(--blue));
+  /* type */
+  --font-display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --font-body: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-mono: "DM Mono", ui-monospace, Menlo, Consolas, monospace;
+  --fs-0: 0.8125rem;
+  --fs-1: 1.0625rem;
+  --fs-2: 1.3125rem;
+  --fs-3: 2.25rem;
+  --fs-4: 3.5rem;
+  --fs-5: clamp(3.5rem, 8vw, 7rem);
+  --fs-hero: clamp(5.5rem, 17.5vw, 16rem);
+  /* space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 40px;
+  --space-7: 64px;
+  --space-8: 104px;
+  --rule: 2px;
+  --nav-h: 56px;
+  --page-max: 1240px;
+  /* print: how far the red plate is knocked off the blue */
+  --misreg-x: 3px;
+  --misreg-y: 2px;
+  --grain: 0.3;
+  /* motion: every timing lives here or in CONFIG below */
+  --dur-card: 560ms;
+  --ease-card: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --stagger-step: 90ms;
+  --dur-hover: 160ms;
+  --lift-hover: -3px;
+  /* written by script */
+  --scroll: 0;
+  --scene: 0;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--blue);
+  font-family: var(--font-body);
+  font-size: var(--fs-1);
+  line-height: 1.55;
+}
+/* newsprint grain over everything */
+body::after {
+  content: "";
+  position: fixed; inset: 0; z-index: 100; pointer-events: none;
+  opacity: var(--grain); mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.15  0 0 0 0 0.15  0 0 0 0 0.25  0 0 0 0.6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+h1, h2, h3 {
+  font-family: var(--font-display); font-weight: 900; text-transform: uppercase;
+  line-height: 0.86; letter-spacing: 0.005em; margin: 0; text-wrap: balance;
+}
+p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+
+/* the red plate, printed slightly off the blue */
+.misreg { position: relative; z-index: 0; }
+.misreg::before {
+  content: attr(data-text);
+  position: absolute; left: 0; top: 0; width: 100%; z-index: -1;
+  color: var(--red); white-space: pre-line;
+  transform: translate(var(--misreg-x), var(--misreg-y));
+  pointer-events: none;
+}
+.label { font-family: var(--font-mono); font-size: var(--fs-0); font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; }
+.wrap { max-width: var(--page-max); margin: 0 auto; padding: 0 var(--space-5); }
+section { scroll-margin-top: calc(var(--nav-h) + var(--space-4)); }
+.section { padding: var(--space-8) 0; }
+.section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
+.section-head h2 { font-size: var(--fs-5); }
+.section-head .label { color: var(--red); margin-bottom: var(--space-3); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  font: 500 var(--fs-0)/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 14px 22px; border: var(--rule) solid var(--blue); background: transparent; color: var(--blue);
+  text-decoration: none; cursor: pointer;
+  transition: transform var(--dur-hover), box-shadow var(--dur-hover), background var(--dur-hover);
+}
+.btn:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--red); }
+.btn-primary { background: var(--red); border-color: var(--red); color: var(--paper); }
+.btn-primary:hover { box-shadow: 3px 3px 0 var(--blue); }
+.btn-small { padding: 10px 14px; }
+.text-btn { background: none; border: 0; padding: 0; color: var(--blue); font: 500 var(--fs-0) var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.text-btn:hover { color: var(--red); }
+
+/* nav: a thin printed strip that the page slides under */
+.nav {
+  position: sticky; top: 0; z-index: 20; height: var(--nav-h);
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+  border-bottom: var(--rule) solid var(--blue);
+}
+.nav .wrap { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); }
+.brand { font-family: var(--font-display); font-weight: 900; font-size: 1.5rem; letter-spacing: 0.02em; text-transform: uppercase; text-decoration: none; display: flex; align-items: center; gap: var(--space-2); }
+.brand-mark { width: 11px; height: 16px; border-radius: 4px; background: var(--red); box-shadow: 2px 1px 0 var(--blue); }
+.nav-links { display: flex; gap: var(--space-5); list-style: none; margin: 0; padding: 0; }
+.nav-links a { text-decoration: none; font: 500 var(--fs-0) var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.nav-links a:hover { color: var(--red); }
+
+/* hero: the poster itself */
+.hero { position: relative; margin-top: calc(-1 * var(--nav-h)); }
+.hero-art { position: relative; height: 680px; overflow: hidden; border-bottom: var(--rule) solid var(--blue); }
+.hero-art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; mix-blend-mode: multiply; cursor: crosshair; touch-action: pan-y; }
+.hero-type {
+  position: relative; z-index: 1; height: 100%; pointer-events: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6); align-items: start;
+  padding-top: calc(var(--nav-h) + var(--space-6));
+}
+.hero-title { font-size: var(--fs-hero); line-height: 0.84; --misreg-x: 8px; --misreg-y: 6px; }
+.hero-date { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-5); text-align: right; padding-top: var(--space-3); }
+.date-stack { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; color: var(--red); font-size: clamp(3.25rem, 7.5vw, 7rem); line-height: 0.82; }
+.hero-specs { line-height: 1.8; }
+.hero-strip { display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 0.9fr); gap: var(--space-6); align-items: center; padding-top: var(--space-5); padding-bottom: var(--space-5); }
+.lede { font-size: var(--fs-2); line-height: 1.4; max-width: 44ch; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.hero-hint { color: var(--red); line-height: 1.6; }
+
+.dot-red { fill: var(--red); }
+.dot-blue { fill: var(--blue); }
+.dot-paper { fill: var(--paper); }
+.lantern-halo { opacity: 0.55; }
+.lantern-body { fill: var(--red); }
+.lantern-cap { fill: var(--blue); }
+.lantern-rib { stroke: var(--blue); stroke-width: 1.4; opacity: 0.75; }
+.building { fill: var(--blue); }
+.window { fill: var(--dim); transition: fill 500ms; }
+.window.lit { fill: var(--paper); }
+.window.glow { fill: var(--red); transition-duration: 100ms; }
+.water { fill: url(#dotsBlue); }
+.ripple { fill: none; stroke: var(--red); stroke-width: 2.5; transform-box: fill-box; transform-origin: center; animation: ripple 900ms ease-out forwards; pointer-events: none; }
+@keyframes ripple { from { transform: scale(0.15); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+.charge { fill: none; stroke: var(--red); stroke-width: 2; stroke-dasharray: 2 8; stroke-linecap: round; opacity: 0; pointer-events: none; }
+.charge.on { opacity: 1; }
+
+/* scroll scene: a solid blue plate */
+.scene { height: 1320px; position: relative; background: var(--blue); color: var(--paper); }
+.scene-stage { position: sticky; top: var(--nav-h); height: 540px; overflow: hidden; }
+.scene-stage svg { width: 100%; height: 100%; display: block; }
+.scene-caption { position: absolute; left: 0; right: 0; top: var(--space-5); display: flex; justify-content: space-between; align-items: start; gap: var(--space-4); z-index: 1; }
+.scene-caption h2 { font-size: var(--fs-3); }
+.scene-caption .hint { margin-top: var(--space-2); opacity: 0.8; }
+.readout { white-space: nowrap; border: var(--rule) solid var(--paper); padding: var(--space-1) var(--space-3); font-variant-numeric: tabular-nums; }
+.star-halo { opacity: 0.45; }
+.star-shadow { fill: var(--red); }
+.star-core { fill: var(--paper); }
+.focus .star-core { fill: var(--red); }
+.focus .star-shadow { fill: var(--paper); }
+.link-line { stroke: var(--paper); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; pointer-events: none; }
+
+/* lineup: a poster bill, not a grid of cards */
+.bill {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-5) var(--space-6);
+  border-block: var(--rule) solid var(--blue); padding: var(--space-6) 0;
+}
+.act { display: flex; flex-direction: column; gap: var(--space-1); cursor: default; transition: transform var(--dur-hover); }
+.act:hover { transform: translateY(var(--lift-hover)); }
+.act:hover .act-name { color: var(--red); }
+.act-name { transition: color var(--dur-hover); line-height: 0.88; }
+.bill-1 { flex-basis: 100%; }
+.bill-1 .act-name { font-size: clamp(3.5rem, 9vw, 8rem); }
+.bill-2 .act-name { font-size: clamp(2.5rem, 5vw, 4.25rem); color: var(--red); }
+.bill-2:hover .act-name { color: var(--blue); }
+.bill-3 .act-name { font-size: clamp(1.75rem, 3vw, 2.5rem); }
+.act-meta { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); font: 500 var(--fs-0) var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.act-meta span + span::before { content: "·"; margin-right: var(--space-2); color: var(--red); }
+.bill.play .act { animation: stamp var(--dur-card) var(--ease-card) backwards; animation-delay: calc(var(--order) * var(--stagger-step)); }
+@keyframes stamp { from { opacity: 0; transform: scale(1.14) rotate(-2.5deg); } }
+
+/* story */
+.story { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--space-7); align-items: start; }
+.story-figure { display: flex; flex-direction: column; gap: var(--space-6); position: sticky; top: calc(var(--nav-h) + var(--space-5)); }
+.story-figure svg { width: 100%; height: auto; display: block; mix-blend-mode: multiply; }
+.ferry-hull, .ferry-cabin { fill: var(--blue); }
+.ferry-window { fill: var(--paper); }
+.ferry-line { stroke: var(--blue); stroke-width: 1.6; fill: none; }
+.ferry-mast { stroke: var(--blue); stroke-width: 4; }
+.ferry-lantern { fill: var(--red); }
+.ferry-reflect { stroke: var(--red); stroke-width: 2.5; stroke-dasharray: 3 5; }
+.ferry-water { fill: url(#dotsBlueF); }
+.pullquote { margin: 0; border: var(--rule) solid var(--red); color: var(--red); padding: var(--space-5); transform: rotate(-1.6deg); align-self: flex-start; max-width: 30ch; }
+.pullquote p { font-family: var(--font-display); font-weight: 700; font-size: 2rem; line-height: 0.98; text-transform: uppercase; }
+.pullquote footer { margin-top: var(--space-3); }
+.story-text { display: flex; flex-direction: column; gap: var(--space-5); max-width: 62ch; font-size: var(--fs-2); line-height: 1.55; }
+.story-text h2 { font-size: var(--fs-4); margin-bottom: var(--space-2); }
+.dropcap::first-letter { font-family: var(--font-display); font-weight: 900; color: var(--red); float: left; font-size: 5.4em; line-height: 0.78; margin: 0.06em 0.12em 0 0; }
+
+/* tickets: three different stubs */
+.tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+.ticket { display: flex; flex-direction: column; transform: rotate(var(--tilt, 0deg)); transition: transform var(--dur-hover); }
+.ticket:hover { transform: rotate(0deg) translateY(-4px); }
+.ticket-main { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
+.ticket-top { display: flex; justify-content: space-between; gap: var(--space-3); }
+.ticket h3 { font-size: var(--fs-4); }
+.tier-inner { border: var(--rule) solid currentColor; padding: var(--space-4); }
+.price { font-family: var(--font-display); font-weight: 900; font-size: var(--fs-4); line-height: 0.9; font-variant-numeric: tabular-nums; }
+.price small { font: 500 var(--fs-0) var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; margin-left: var(--space-2); }
+.ticket ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); font-family: var(--font-mono); font-size: var(--fs-0); text-transform: uppercase; letter-spacing: 0.04em; }
+.ticket li::before { content: "— "; }
+.ticket-stub {
+  position: relative; display: flex; justify-content: space-between; align-items: center;
+  padding: var(--space-4) var(--space-5); border-top: var(--rule) dashed currentColor;
+  font: 500 var(--fs-0) var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none;
+}
+.ticket-stub::before, .ticket-stub::after { content: ""; position: absolute; top: -13px; width: 24px; height: 24px; border-radius: 50%; background: var(--paper); }
+.ticket-stub::before { left: -14px; }
+.ticket-stub::after { right: -14px; }
+.ticket-stub:hover span:first-child { text-decoration: underline; text-underline-offset: 4px; }
+.ticket--bankside { --tilt: -1.2deg; border: var(--rule) solid var(--blue); color: var(--blue); }
+.ticket--lantern { --tilt: 0.8deg; background: var(--red); color: var(--paper); }
+.ticket--barge { --tilt: -0.5deg; background: var(--blue); color: var(--paper); }
+
+/* venue: a folded paper map */
+.venue { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-7); align-items: start; }
+.map {
+  border: var(--rule) solid var(--blue); transform: rotate(-0.6deg);
+  background-color: var(--paper-2);
+  background-image:
+    linear-gradient(90deg, transparent calc(33.33% - 1px), color-mix(in srgb, var(--blue) 22%, transparent) 33.33%, transparent calc(33.33% + 1px)),
+    linear-gradient(90deg, transparent calc(66.66% - 1px), color-mix(in srgb, var(--blue) 22%, transparent) 66.66%, transparent calc(66.66% + 1px)),
+    linear-gradient(0deg, transparent calc(50% - 1px), color-mix(in srgb, var(--blue) 18%, transparent) 50%, transparent calc(50% + 1px)),
+    linear-gradient(90deg, rgb(0 0 0 / 0.035) 0 33.33%, transparent 33.33% 66.66%, rgb(0 0 0 / 0.05) 66.66%);
+}
+.map svg { display: block; width: 100%; height: auto; cursor: crosshair; }
+.map-river { fill: none; stroke: url(#riverDots); stroke-width: 70; stroke-linecap: round; }
+.map-path { fill: none; stroke: var(--red); stroke-width: 2.5; stroke-dasharray: 2 7; stroke-linecap: round; }
+.map-bridge { stroke: var(--blue); stroke-width: 8; }
+.pin-dot { fill: var(--blue); }
+.pin-num { fill: var(--paper); font: 500 11px var(--font-mono); }
+.pin-label { fill: var(--blue); font: 500 12px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.drift-bead { fill: var(--red); }
+.launched .drift-bead { fill: var(--blue); }
+.venue-side { display: flex; flex-direction: column; gap: var(--space-5); min-height: 380px; }
+.venue-side h2 { font-size: var(--fs-4); }
+.times { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: var(--fs-0); text-transform: uppercase; letter-spacing: 0.05em; }
+.times li { display: flex; align-items: baseline; gap: var(--space-2); padding: var(--space-2) 0; font-variant-numeric: tabular-nums; }
+.leader { flex: 1; border-bottom: var(--rule) dotted currentColor; transform: translateY(-4px); }
+.hint { font: 400 var(--fs-0)/1.6 var(--font-mono); letter-spacing: 0.03em; }
+.venue-side .hint { color: var(--red); }
+
+footer.site { border-top: var(--rule) solid var(--blue); padding: var(--space-6) 0; }
+footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); }
+
+/* breakpoints (edit these to restack the bill) */
+@media (max-width: 960px) {
+  .hero-type { grid-template-columns: 1fr; }
+  .hero-date { align-items: flex-start; text-align: left; flex-direction: row; flex-wrap: wrap; }
+  .hero-strip { grid-template-columns: 1fr; gap: var(--space-4); }
+  .tiers { grid-template-columns: 1fr; max-width: 460px; }
+  .story, .venue { grid-template-columns: 1fr; gap: var(--space-6); }
+  .story-figure { position: static; }
+  .venue-side { min-height: 0; }
+}
+@media (max-width: 560px) {
+  .nav-links { display: none; }
+  .wrap { padding: 0 var(--space-4); }
+  .hero-art { height: 560px; }
+  .scene-caption { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .bill.play .act { animation: none; }
+  .btn, .act, .ticket { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="nav" data-id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" data-id="nav-brand"><span class="brand-mark"></span>Lanternfall</a>
+    <ul class="nav-links">
+      <li><a href="#lineup" data-id="nav-link-lineup">The bill</a></li>
+      <li><a href="#story" data-id="nav-link-story">Story</a></li>
+      <li><a href="#tickets" data-id="nav-link-tickets">Tickets</a></li>
+      <li><a href="#venue" data-id="nav-link-venue">Map</a></li>
+    </ul>
+    <a class="btn btn-primary btn-small" href="#tickets" data-id="nav-cta">Get tickets</a>
+  </div>
+</header>
+
+<section class="hero" id="top" data-id="hero">
+  <div class="hero-art" data-id="hero-art">
+    <div class="wrap hero-type">
+      <h1 class="hero-title misreg" data-id="hero-title" data-text="Lantern
+fall">Lantern<br>fall</h1>
+      <div class="hero-date" data-id="hero-date">
+        <p class="date-stack" data-id="hero-date-stack">Sat<br>16<br>Oct</p>
+        <p class="label hero-specs" data-id="hero-specs">Harrow Ferry<br>River Senn<br>Release at 22:00<br>Year 29 · 2027</p>
+      </div>
+    </div>
+    <svg id="hero-svg" data-id="hero-sky" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <pattern id="dotsRed" width="6" height="6" patternUnits="userSpaceOnUse"><circle class="dot-red" cx="3" cy="3" r="1.5"/></pattern>
+        <pattern id="dotsBlue" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle class="dot-blue" cx="3" cy="3" r="1.8"/></pattern>
+        <radialGradient id="haloFade"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+        <mask id="haloMask" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#haloFade)"/></mask>
+      </defs>
+      <g id="skyline" data-id="skyline"></g>
+      <g id="lanterns" data-id="lanterns"></g>
+      <g id="fx" data-id="hero-fx"></g>
+    </svg>
+  </div>
+  <div class="wrap hero-strip">
+    <p class="lede" data-id="hero-sub">Sixty-six paper lanterns go down the River Senn at ten. Before that: music on the water, and a workshop where you build your own.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#tickets" data-id="hero-cta-primary">Get tickets</a>
+      <a class="btn" href="#lineup" data-id="hero-cta-secondary">See the bill</a>
+    </div>
+    <p class="hint hero-hint" data-id="hero-hint">↖ Tap the sky and the lanterns come to you. Hold to gather them, let go to scatter.</p>
+  </div>
+</section>
+
+<section class="scene" id="gather" data-id="scene">
+  <div class="scene-stage" data-id="scene-stage">
+    <div class="wrap scene-caption">
+      <div>
+        <h2 data-id="scene-title">Keep scrolling. The lanterns find the date.</h2>
+        <p class="hint" data-id="scene-hint">Point at a lantern to see its two nearest neighbours.</p>
+      </div>
+      <span class="label readout" data-id="scene-readout">Plate 02 · <span id="scene-value">0.00</span></span>
+    </div>
+    <svg id="scene-svg" viewBox="0 0 1200 540" preserveAspectRatio="xMidYMid meet" aria-label="Lanterns gathering to spell Oct 16">
+      <defs>
+        <pattern id="dotsPaper" width="5" height="5" patternUnits="userSpaceOnUse"><circle class="dot-paper" cx="2.5" cy="2.5" r="1.2"/></pattern>
+        <radialGradient id="haloFadeB"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+        <mask id="haloMaskB" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#haloFadeB)"/></mask>
+      </defs>
+      <g id="links" data-id="star-links"></g>
+      <g id="stars" data-id="stars"></g>
+    </svg>
+  </div>
+</section>
+
+<section class="section" id="lineup" data-id="lineup-section">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <p class="label">Two stages · 18:30 until the release</p>
+        <h2 class="misreg" data-id="lineup-title" data-text="The bill">The bill</h2>
+      </div>
+      <button class="text-btn" id="replay" type="button" data-id="lineup-replay">↻ Reprint the bill</button>
+    </div>
+    <div class="bill" id="lineup-grid" data-id="lineup-grid"></div>
+  </div>
+</section>
+
+<section class="section" id="story" data-id="story-section">
+  <div class="wrap story">
+    <div class="story-figure">
+      <svg viewBox="0 0 480 300" role="img" aria-label="The first ferry, strung with lanterns" data-id="story-ferry">
+        <defs>
+          <pattern id="dotsBlueF" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle class="dot-blue" cx="3" cy="3" r="1.7"/></pattern>
+        </defs>
+        <rect class="ferry-water" data-id="ferry-water" x="0" y="214" width="480" height="86"/>
+        <line class="ferry-mast" data-id="ferry-mast" x1="360" y1="86" x2="360" y2="202"/>
+        <rect class="ferry-cabin" data-id="ferry-roof" x="138" y="140" width="194" height="9"/>
+        <rect class="ferry-cabin" data-id="ferry-cabin" x="152" y="149" width="166" height="54"/>
+        <rect class="ferry-window" x="166" y="162" width="22" height="18"/>
+        <rect class="ferry-window" x="200" y="162" width="22" height="18"/>
+        <rect class="ferry-window" x="234" y="162" width="22" height="18"/>
+        <rect class="ferry-window" x="268" y="162" width="22" height="18"/>
+        <path class="ferry-hull" data-id="ferry-hull" d="M52 200 H428 L396 242 H92 Z"/>
+        <path class="ferry-line" data-id="ferry-string" d="M70 175 Q210 180 360 95"/>
+        <g data-id="ferry-lanterns">
+          <rect class="ferry-lantern" x="93" y="179" width="10" height="14" rx="4"/>
+          <rect class="ferry-lantern" x="121" y="177" width="10" height="14" rx="4"/>
+          <rect class="ferry-lantern" x="150" y="174" width="10" height="14" rx="4"/>
+          <rect class="ferry-lantern" x="179" y="169" width="10" height="14" rx="4"/>
+          <rect class="ferry-lantern" x="208" y="162" width="10" height="14" rx="4"/>
+          <rect class="ferry-lantern" x="237" y="153" width="10" height="14" rx="4"/>
+          <rect class="ferry-lantern" x="266" y="142" width="10" height="14" rx="4"/>
+          <rect class="ferry-lantern" x="295" y="130" width="10" height="14" rx="4"/>
+          <rect class="ferry-lantern" x="325" y="115" width="10" height="14" rx="4"/>
+        </g>
+        <g data-id="ferry-water-lanterns">
+          <rect class="ferry-lantern" x="30" y="246" width="12" height="15" rx="4"/>
+          <line class="ferry-reflect" x1="36" y1="266" x2="36" y2="292"/>
+          <rect class="ferry-lantern" x="122" y="258" width="12" height="15" rx="4"/>
+          <line class="ferry-reflect" x1="128" y1="278" x2="128" y2="300"/>
+          <rect class="ferry-lantern" x="410" y="250" width="12" height="15" rx="4"/>
+          <line class="ferry-reflect" x1="416" y1="270" x2="416" y2="296"/>
+        </g>
+      </svg>
+      <blockquote class="pullquote" data-id="story-quote">
+        <p>My grandmother timed the release by the church bell. We still do.</p>
+        <footer class="label" data-id="story-quote-source">Mara Lindqvist, lantern maker</footer>
+      </blockquote>
+    </div>
+    <div class="story-text" data-id="story-text">
+      <div>
+        <p class="label" style="color: var(--red); margin-bottom: var(--space-3);">Since 1998</p>
+        <h2 class="misreg" data-id="story-title" data-text="One ferry and a power cut">One ferry and a power cut</h2>
+      </div>
+      <p class="dropcap" data-id="story-p1">The storm in October 1998 took out the power in Harrow Ferry for three nights. The last ferry of the season still had to cross, so the crew hung paper lanterns along the rail and the town came down to the bank to watch it go. Somebody set a spare lantern on the water. By the end of the night there were a dozen.</p>
+      <p data-id="story-p2">The lanterns have barely changed. Each one is rice paper over a willow frame, lit by a beeswax candle that burns for about forty minutes. They are tethered in strings of eleven so the recovery boat can collect every one downstream at the weir, and nothing is left in the river by morning.</p>
+      <p data-id="story-p3">What has changed is the count. We release sixty-six now, one for each family that was on the bank that first night. If you build a lantern in the workshop, yours joins the last string. Write a name on the inside of the paper before you close the frame. Nobody will read it but you.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="tickets" data-id="tickets-section">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <p class="label">Three ways in · under 12s free with any adult</p>
+        <h2 class="misreg" data-id="tickets-title" data-text="Tickets">Tickets</h2>
+      </div>
+    </div>
+    <div class="tiers" data-id="tiers">
+      <article class="ticket ticket--bankside" data-id="tier-bankside">
+        <div class="ticket-main">
+          <div class="ticket-top label"><span>Admit one</span><span>No. 0001</span></div>
+          <h3 data-id="tier-bankside-name">Bankside</h3>
+          <div class="tier-inner" data-id="tier-bankside-inner">
+            <p class="price" data-id="tier-bankside-price">$0<small>standing</small></p>
+          </div>
+          <ul>
+            <li>Entry from 17:00</li>
+            <li>Both stages from the bank</li>
+            <li>Watch the release</li>
+          </ul>
+        </div>
+        <a class="ticket-stub" href="book.html#bankside" data-id="tier-bankside-cta"><span>Reserve a spot</span><span aria-hidden="true">→</span></a>
+      </article>
+      <article class="ticket ticket--lantern" data-id="tier-lantern">
+        <div class="ticket-main">
+          <div class="ticket-top label"><span>Admit one</span><span>No. 0002</span></div>
+          <h3 data-id="tier-lantern-name">Lantern</h3>
+          <div class="tier-inner" data-id="tier-lantern-inner">
+            <p class="price" data-id="tier-lantern-price">$38<small>per person</small></p>
+          </div>
+          <ul>
+            <li>Everything in Bankside</li>
+            <li>Workshop seat, 45 minutes</li>
+            <li>Your lantern joins the last string</li>
+          </ul>
+        </div>
+        <a class="ticket-stub" href="book.html#lantern" data-id="tier-lantern-cta"><span>Book Lantern</span><span aria-hidden="true">→</span></a>
+      </article>
+      <article class="ticket ticket--barge" data-id="tier-barge">
+        <div class="ticket-main">
+          <div class="ticket-top label"><span>Admit one</span><span>No. 0003</span></div>
+          <h3 data-id="tier-barge-name">Barge</h3>
+          <div class="tier-inner" data-id="tier-barge-inner">
+            <p class="price" data-id="tier-barge-price">$120<small>per person</small></p>
+          </div>
+          <ul>
+            <li>Everything in Lantern</li>
+            <li>Seat on the barge stage</li>
+            <li>Supper from Food Lane</li>
+          </ul>
+        </div>
+        <a class="ticket-stub" href="book.html#barge" data-id="tier-barge-cta"><span>Book Barge</span><span aria-hidden="true">→</span></a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="venue" data-id="venue-section" style="padding-top: 0;">
+  <div class="wrap venue">
+    <div class="map" data-id="map">
+      <svg id="map-svg" viewBox="0 0 720 460" role="img" aria-label="Map of the festival site along the River Senn">
+        <defs>
+          <pattern id="riverDots" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle class="dot-blue" cx="3" cy="3" r="1.9"/></pattern>
+        </defs>
+        <path id="river-path" class="map-river" data-id="map-river" d="M-30 300 C 150 235, 300 385, 480 320 S 690 255, 750 300"/>
+        <g id="drift" data-id="drift"></g>
+        <line class="map-bridge" data-id="map-bridge" x1="402" y1="282" x2="418" y2="398"/>
+        <path class="map-path" data-id="map-path-main" d="M90 86 L250 150 L436 118 L566 226"/>
+        <path class="map-path" data-id="map-path-dock" d="M250 150 L300 262"/>
+        <path class="map-path" data-id="map-path-bridge" d="M436 118 L402 282"/>
+        <g class="pin" data-id="pin-gate"><circle class="pin-dot" cx="90" cy="86" r="11"/><text class="pin-num" x="90" y="90" text-anchor="middle">1</text><text class="pin-label" data-id="label-gate" x="108" y="78">Main gate</text></g>
+        <g class="pin" data-id="pin-workshop"><circle class="pin-dot" cx="250" cy="150" r="11"/><text class="pin-num" x="250" y="154" text-anchor="middle">2</text><text class="pin-label" data-id="label-workshop" x="268" y="174">Lantern workshop</text></g>
+        <g class="pin" data-id="pin-food"><circle class="pin-dot" cx="436" cy="118" r="11"/><text class="pin-num" x="436" y="122" text-anchor="middle">3</text><text class="pin-label" data-id="label-food" x="454" y="110">Food Lane</text></g>
+        <g class="pin" data-id="pin-river-stage"><circle class="pin-dot" cx="566" cy="226" r="11"/><text class="pin-num" x="566" y="230" text-anchor="middle">4</text><text class="pin-label" data-id="label-river-stage" x="584" y="218">River stage</text></g>
+        <g class="pin" data-id="pin-dock"><circle class="pin-dot" cx="300" cy="262" r="11"/><text class="pin-num" x="300" y="266" text-anchor="middle">5</text><text class="pin-label" data-id="label-dock" x="190" y="250">Barge dock</text></g>
+        <g class="pin" data-id="pin-weir"><circle class="pin-dot" cx="668" cy="372" r="11"/><text class="pin-num" x="668" y="376" text-anchor="middle">6</text><text class="pin-label" data-id="label-weir" x="616" y="408">Weir</text></g>
+        <g id="map-fx" data-id="map-fx"></g>
+      </svg>
+    </div>
+    <div class="venue-side" data-id="venue-side">
+      <div>
+        <p class="label" style="color: var(--red); margin-bottom: var(--space-3);">Harrow Ferry, east bank</p>
+        <h2 class="misreg" data-id="venue-title" data-text="Find your way">Find your way</h2>
+      </div>
+      <ul class="times" data-id="times">
+        <li data-id="time-gates"><span>Gates open</span><span class="leader"></span><span>17:00</span></li>
+        <li data-id="time-workshop"><span>Workshop</span><span class="leader"></span><span>17:00–20:30</span></li>
+        <li data-id="time-music"><span>Music starts</span><span class="leader"></span><span>18:30</span></li>
+        <li data-id="time-release"><span>Lantern release</span><span class="leader"></span><span>22:00</span></li>
+      </ul>
+      <p class="hint" data-id="map-hint">The lanterns go down the river in strings of eleven. Click the river on the map to launch another string from that spot.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="site" data-id="footer">
+  <div class="wrap label">
+    <span>Printed in two inks, Bright Red and Medium Blue</span>
+    <span>An invented festival, built as a test site for editing research</span>
+    <span>Harrow Ferry · 16.10.2027</span>
+  </div>
+</footer>
+
+<!-- Recording harness: in the repo, add <script src="../../harness/recorder.js"></script> here. -->
+<script>
+/* ---------- CONFIG: all generative and timing data lives here ---------- */
+const CONFIG = {
+  seed: 20271016,            // same seed = same lanterns on every load
+  lanternCount: 66,
+  riseSpeed: [8, 22],        // px per second, min and max
+  swayAmp: 12,               // px
+  flickerPattern: [900, 120, 300, 120], // ms: bright, dim, bright, dim
+  flickerDim: 0.45,          // opacity while dim
+  staggerOrder: [0, 1, 2, 3, 4, 5, 6, 7], // card indexes, in entrance order
+  interaction: {
+    pullRadius: 220,       // px around a tap that lanterns answer
+    pullK: 7,              // spring toward the tap or the held cursor
+    returnK: 0.9,          // spring back to the drift path
+    damping: 3.4,
+    tapMs: 250,            // a shorter press counts as a tap
+    tapHoldMs: 1400,       // how long a tap keeps pulling
+    holdGrowth: 0.12,      // px of radius gained per ms held
+    holdMaxRadius: 520,
+    holdMaxMs: 1800,       // hold this long for the strongest burst
+    burstSpeed: 1400,      // px per second at full charge
+    wakeRadius: 120,
+    wakeMinSpeed: 900,     // px per second the cursor must exceed to push lanterns
+    wakeFactor: 0.05,
+    windowRadius: 14,      // px; a lantern this close lights a window
+    windowGlowMs: 700
+  },
+  drift: { speed: 38, beadsPerString: 11, beadSpacing: 11, autoStrings: 3, maxUserStrings: 6, launchMaxDist: 60 },
+  links: { neighbors: 2, hoverRadius: 36 },
+  dateText: "OCT 16",
+  performers: [            // display order; bill 1 = headliner
+    { name: "Low Tide Brass",     genre: "Brass band",  time: "21:40", stage: "River stage", bill: 1 },
+    { name: "Paper Moon Choir",   genre: "Choir",       time: "21:00", stage: "River stage", bill: 1 },
+    { name: "Odile Marrow",       genre: "Glass harp",  time: "18:30", stage: "River stage", bill: 2 },
+    { name: "Ansel Okoro",        genre: "Kora",        time: "20:30", stage: "Barge stage", bill: 2 },
+    { name: "The Tallow Sisters", genre: "Folk trio",   time: "19:10", stage: "River stage", bill: 3 },
+    { name: "The Wick Brothers",  genre: "Folk trio",   time: "19:50", stage: "River stage", bill: 3 },
+    { name: "Kestrel & Rue",      genre: "Strings duo", time: "19:10", stage: "Barge stage", bill: 3 },
+    { name: "Ilse Varga",         genre: "Accordion",   time: "21:00", stage: "Barge stage", bill: 3 }
+  ]
+};
+window.LANTERNFALL = CONFIG;
+
+const NS = "http://www.w3.org/2000/svg";
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function svgEl(name, attrs, parent) {
+  const node = document.createElementNS(NS, name);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/* ---------- shared: pointer position in an svg's own units ---------- */
+function toSvg(svg, evt) {
+  const pt = svg.createSVGPoint();
+  pt.x = evt.clientX; pt.y = evt.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+const I = CONFIG.interaction;
+
+/* ---------- hero: skyline (windows light up when a lantern passes) ---------- */
+const windows = [];
+const windowBuckets = new Map();
+const BUCKET = 40;
+(function buildSkyline() {
+  const rand = mulberry32(CONFIG.seed + 1);
+  const g = document.getElementById("skyline");
+  const ground = 584;
+  let x = -10, b = 0;
+  while (x < 1450) {
+    const bw = 54 + Math.floor(rand() * 70);
+    const bh = 60 + Math.floor(rand() * 170);
+    svgEl("rect", { class: "building", "data-id": "building-" + b, x: x, y: ground - bh, width: bw, height: bh }, g);
+    const cols = Math.floor((bw - 14) / 18), rows = Math.floor((bh - 16) / 24);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const lit = rand() < 0.16;
+        const wx = x + 10 + c * 18, wy = ground - bh + 12 + r * 24;
+        const el = svgEl("rect", {
+          class: "window" + (lit ? " lit" : ""), "data-id": "window-" + b + "-" + r + "-" + c,
+          x: wx, y: wy, width: 8, height: 11
+        }, g);
+        const win = { el, x: wx + 4, y: wy + 5.5, until: 0 };
+        windows.push(win);
+        const k = Math.floor(win.x / BUCKET);
+        if (!windowBuckets.has(k)) windowBuckets.set(k, []);
+        windowBuckets.get(k).push(win);
+      }
+    }
+    x += bw + 3; b++;
+  }
+  svgEl("rect", { class: "water", "data-id": "hero-river", x: 0, y: ground, width: 1440, height: 40 }, g);
+})();
+
+/* ---------- hero: lanterns ---------- */
+const lanterns = [];
+(function buildLanterns() {
+  const rand = mulberry32(CONFIG.seed);
+  const g = document.getElementById("lanterns");
+  const total = CONFIG.flickerPattern.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < CONFIG.lanternCount; i++) {
+    const node = svgEl("g", { "data-id": "lantern-" + i }, g);
+    svgEl("circle", { class: "lantern-halo", r: 26, fill: "url(#dotsRed)", mask: "url(#haloMask)" }, node);
+    svgEl("rect", { class: "lantern-body", x: -8, y: -11, width: 16, height: 22, rx: 7 }, node);
+    svgEl("line", { class: "lantern-rib", x1: -6.5, y1: -3.5, x2: 9, y2: -3.5 }, node);
+    svgEl("line", { class: "lantern-rib", x1: -6.5, y1: 4.5, x2: 9, y2: 4.5 }, node);
+    svgEl("rect", { class: "lantern-cap", x: -4, y: -14, width: 10, height: 3 }, node);
+    lanterns.push({
+      id: i, node,
+      x0: 40 + rand() * 1360,
+      y0: rand() * 660,
+      speed: CONFIG.riseSpeed[0] + rand() * (CONFIG.riseSpeed[1] - CONFIG.riseSpeed[0]),
+      scale: 0.6 + rand() * 0.8,
+      phase: rand() * Math.PI * 2,
+      flickerOffset: rand() * total,
+      ox: 0, oy: 0, vx: 0, vy: 0, x: -999, y: -999, prevBy: null,
+      pullTo: null, pullUntil: 0
+    });
+  }
+})();
+function flickerOpacity(ms) {
+  const p = CONFIG.flickerPattern;
+  const total = p.reduce((a, b) => a + b, 0);
+  let t = ((ms % total) + total) % total;
+  for (let i = 0; i < p.length; i++) {
+    if (t < p[i]) return i % 2 === 0 ? 1 : CONFIG.flickerDim;
+    t -= p[i];
+  }
+  return 1;
+}
+
+const heroSvg = document.getElementById("hero-svg");
+const fx = document.getElementById("fx");
+const chargeRing = svgEl("circle", { class: "charge", "data-id": "charge-ring", cx: -999, cy: -999, r: 0 }, fx);
+const press = { active: false, x: 0, y: 0, t0: 0, id: null };
+const glowing = new Set();
+let heroLast = null;
+let move = null;
+
+function holdRadius(held) { return Math.min(I.holdMaxRadius, I.pullRadius + held * I.holdGrowth); }
+
+function lightWindows(L, now) {
+  const k = Math.floor(L.x / BUCKET);
+  for (let b = k - 1; b <= k + 1; b++) {
+    const list = windowBuckets.get(b);
+    if (!list) continue;
+    for (const w of list) {
+      if (Math.abs(w.x - L.x) < I.windowRadius && Math.abs(w.y - L.y) < I.windowRadius) {
+        if (!glowing.has(w)) { w.el.classList.add("glow"); glowing.add(w); }
+        w.until = now + I.windowGlowMs;
+      }
+    }
+  }
+}
+
+function heroFrame(now) {
+  const dt = heroLast === null ? 0 : Math.min(0.05, Math.max(0, (now - heroLast) / 1000));
+  heroLast = now;
+  const s = now / 1000;
+  const radius = press.active ? holdRadius(now - press.t0) : 0;
+  if (press.active) {
+    chargeRing.setAttribute("cx", press.x.toFixed(1));
+    chargeRing.setAttribute("cy", press.y.toFixed(1));
+    chargeRing.setAttribute("r", radius.toFixed(1));
+  }
+  for (const L of lanterns) {
+    const bx = L.x0 + Math.sin(s * 0.4 + L.phase) * CONFIG.swayAmp;
+    const by = 600 - ((L.y0 + L.speed * s) % 660);
+    let target = null;
+    if (press.active && Math.hypot(press.x - L.x, press.y - L.y) < radius) target = press;
+    else if (L.pullUntil > now) target = L.pullTo;
+    // a held lantern must not jump when its drift path wraps to the bottom
+    if (target && L.prevBy !== null && by - L.prevBy > 300) L.oy -= by - L.prevBy;
+    L.prevBy = by;
+    let ax, ay;
+    if (target) {
+      ax = I.pullK * (target.x - (bx + L.ox)) - I.damping * L.vx;
+      ay = I.pullK * (target.y - (by + L.oy)) - I.damping * L.vy;
+    } else {
+      ax = -I.returnK * L.ox - I.damping * L.vx;
+      ay = -I.returnK * L.oy - I.damping * L.vy;
+    }
+    L.vx += ax * dt; L.vy += ay * dt;
+    L.ox += L.vx * dt; L.oy += L.vy * dt;
+    L.x = bx + L.ox; L.y = by + L.oy;
+    L.node.setAttribute("transform", "translate(" + L.x.toFixed(1) + " " + L.y.toFixed(1) + ") scale(" + L.scale.toFixed(2) + ")");
+    L.node.style.opacity = flickerOpacity(now + L.flickerOffset);
+    if (L.y > 340) lightWindows(L, now);
+  }
+  for (const w of glowing) if (w.until < now) { w.el.classList.remove("glow"); glowing.delete(w); }
+}
+
+function ripple(svg, group, x, y, r) {
+  const c = svgEl("circle", { class: "ripple", cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1) }, group);
+  setTimeout(() => c.remove(), 900);
+}
+
+heroSvg.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  const p = toSvg(heroSvg, e);
+  Object.assign(press, { active: true, x: p.x, y: p.y, t0: performance.now(), id: e.pointerId });
+  try { heroSvg.setPointerCapture(e.pointerId); } catch (err) {}
+  chargeRing.classList.add("on");
+});
+heroSvg.addEventListener("pointermove", (e) => {
+  const p = toSvg(heroSvg, e);
+  const now = performance.now();
+  if (press.active && e.pointerId === press.id) {
+    press.x = p.x; press.y = p.y;           // hold and drag to herd them
+  } else if (move && !reduceMotion) {
+    const dtm = (now - move.t) / 1000;
+    if (dtm > 0 && dtm < 0.1) {
+      const mvx = (p.x - move.x) / dtm, mvy = (p.y - move.y) / dtm;
+      if (Math.hypot(mvx, mvy) > I.wakeMinSpeed) {   // only a fast cursor leaves a wake
+        for (const L of lanterns) {
+          const d = Math.hypot(L.x - p.x, L.y - p.y);
+          if (d < I.wakeRadius) {
+            const f = I.wakeFactor * (1 - d / I.wakeRadius);
+            L.vx += mvx * f; L.vy += mvy * f;
+          }
+        }
+      }
+    }
+  }
+  move = { x: p.x, y: p.y, t: now };
+});
+heroSvg.addEventListener("pointerleave", () => { move = null; });
+function release(e, cancelled) {
+  if (!press.active || e.pointerId !== press.id) return;
+  const now = performance.now();
+  const held = now - press.t0;
+  press.active = false;
+  chargeRing.classList.remove("on");
+  if (cancelled) return;
+  if (held < I.tapMs) {
+    // tap: pull nearby lanterns to the point for a moment
+    for (const L of lanterns) {
+      if (Math.hypot(press.x - L.x, press.y - L.y) < I.pullRadius) {
+        L.pullTo = { x: press.x, y: press.y };
+        L.pullUntil = now + I.tapHoldMs;
+      }
+    }
+    ripple(heroSvg, fx, press.x, press.y, I.pullRadius);
+  } else {
+    // long hold: let go to scatter; longer hold = bigger burst
+    const radius = holdRadius(held);
+    const power = Math.min(1, held / I.holdMaxMs) * I.burstSpeed;
+    for (const L of lanterns) {
+      const dx = L.x - press.x, dy = L.y - press.y, d = Math.hypot(dx, dy);
+      if (d < radius) {
+        const ux = d < 1 ? Math.cos(L.phase) : dx / d;
+        const uy = d < 1 ? Math.sin(L.phase) : dy / d;
+        const f = power * (1 - d / (radius * 1.2));
+        L.vx += ux * f; L.vy += uy * f; L.pullUntil = 0;
+      }
+    }
+    ripple(heroSvg, fx, press.x, press.y, radius);
+  }
+}
+heroSvg.addEventListener("pointerup", (e) => release(e, false));
+heroSvg.addEventListener("pointercancel", (e) => release(e, true));
+
+/* ---------- scroll scene: lanterns gather into the date ---------- */
+const FONT = {
+  O: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  C: [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
+  T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  "1": ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."],
+  "6": [".###.", "#....", "#....", "####.", "#...#", "#...#", ".###."]
+};
+const stars = [];
+(function buildScene() {
+  const rand = mulberry32(CONFIG.seed + 2);
+  const g = document.getElementById("stars");
+  const cell = 26, gap = 40, space = 60;
+  const chars = CONFIG.dateText.split("");
+  let width = 0;
+  chars.forEach((ch, i) => { width += ch === " " ? space : cell * 5 + (i < chars.length - 1 && chars[i + 1] !== " " ? gap : 0); });
+  let cx = (1200 - width) / 2;
+  const top = (540 - cell * 7) / 2 + 40;
+  let n = 0;
+  chars.forEach((ch, i) => {
+    if (ch === " ") { cx += space; return; }
+    const rows = FONT[ch] || [];
+    rows.forEach((row, r) => {
+      row.split("").forEach((bit, c) => {
+        if (bit !== "#") return;
+        const node = svgEl("g", { "data-id": "star-" + n }, g);
+        svgEl("circle", { class: "star-halo", r: 15, fill: "url(#dotsPaper)", mask: "url(#haloMaskB)" }, node);
+        svgEl("circle", { class: "star-shadow", cx: 2, cy: 1.5, r: 5 }, node);
+        svgEl("circle", { class: "star-core", r: 5 }, node);
+        stars.push({ id: n, node, sx: 40 + rand() * 1120, sy: 90 + rand() * 400, tx: cx + c * cell + cell / 2, ty: top + r * cell, x: 0, y: 0 });
+        n++;
+      });
+    });
+    cx += cell * 5 + (i < chars.length - 1 && chars[i + 1] !== " " ? gap : 0);
+  });
+})();
+const sceneEl = document.getElementById("gather");
+const stageEl = sceneEl.querySelector(".scene-stage");
+const sceneSvg = document.getElementById("scene-svg");
+const sceneValue = document.getElementById("scene-value");
+const linksG = document.getElementById("links");
+let focusStar = null;
+
+function drawLinks() {
+  linksG.replaceChildren();
+  if (!focusStar) return;
+  const near = stars
+    .filter(s => s !== focusStar)
+    .map(s => ({ s, d: Math.hypot(s.x - focusStar.x, s.y - focusStar.y) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, CONFIG.links.neighbors);
+  for (const { s } of near) {
+    svgEl("line", {
+      class: "link-line", "data-id": "link-star-" + focusStar.id + "-star-" + s.id,
+      x1: focusStar.x.toFixed(1), y1: focusStar.y.toFixed(1), x2: s.x.toFixed(1), y2: s.y.toFixed(1)
+    }, linksG);
+  }
+}
+function setFocus(star) {
+  if (star === focusStar) return;
+  if (focusStar) focusStar.node.classList.remove("focus");
+  focusStar = star;
+  if (focusStar) focusStar.node.classList.add("focus");
+  drawLinks();
+}
+sceneSvg.addEventListener("pointermove", (e) => {
+  const p = toSvg(sceneSvg, e);
+  let best = null, bd = CONFIG.links.hoverRadius;
+  for (const s of stars) {
+    const d = Math.hypot(s.x - p.x, s.y - p.y);
+    if (d < bd) { bd = d; best = s; }
+  }
+  setFocus(best);
+});
+sceneSvg.addEventListener("pointerleave", () => setFocus(null));
+
+function drawScene(p) {
+  const e = p * p * (3 - 2 * p);
+  for (const s of stars) {
+    s.x = s.sx + (s.tx - s.sx) * e;
+    s.y = s.sy + (s.ty - s.sy) * e;
+    s.node.setAttribute("transform", "translate(" + s.x.toFixed(1) + " " + s.y.toFixed(1) + ")");
+  }
+  drawLinks();
+}
+function onScroll() {
+  const doc = document.documentElement;
+  const max = doc.scrollHeight - window.innerHeight;
+  const page = max > 0 ? clamp(window.scrollY / max, 0, 1) : 0;
+  doc.style.setProperty("--scroll", page.toFixed(4));
+  const navH = document.querySelector(".nav").offsetHeight;
+  const travel = sceneEl.offsetHeight - stageEl.offsetHeight;
+  const p = clamp((navH - sceneEl.getBoundingClientRect().top) / travel, 0, 1);
+  sceneEl.style.setProperty("--scene", p.toFixed(4));
+  sceneValue.textContent = p.toFixed(2);
+  drawScene(p);
+}
+window.addEventListener("scroll", onScroll, { passive: true });
+window.addEventListener("resize", onScroll);
+onScroll();
+
+/* ---------- venue map: strings of eleven drift down the river ---------- */
+const D = CONFIG.drift;
+const river = document.getElementById("river-path");
+const driftG = document.getElementById("drift");
+const mapSvg = document.getElementById("map-svg");
+const mapFx = document.getElementById("map-fx");
+const riverLen = river.getTotalLength();
+const tailLen = (D.beadsPerString - 1) * D.beadSpacing;
+const riverSamples = [];
+for (let l = 0; l <= riverLen; l += 6) {
+  const pt = river.getPointAtLength(l);
+  riverSamples.push({ l, x: pt.x, y: pt.y });
+}
+const strings = [];
+let stringCount = 0;
+function addString(start, auto, now) {
+  const n = stringCount++;
+  const g = svgEl("g", { "data-id": "drift-string-" + n, class: auto ? "" : "launched" }, driftG);
+  const beads = [];
+  for (let i = 0; i < D.beadsPerString; i++) {
+    beads.push(svgEl("circle", { class: "drift-bead", r: 4, opacity: 0, "data-id": "drift-string-" + n + "-bead-" + i }, g));
+  }
+  const str = { id: n, g, beads, start, t0: now, auto };
+  strings.push(str);
+  return str;
+}
+for (let i = 0; i < D.autoStrings; i++) addString(i * (riverLen + tailLen) / D.autoStrings, true, 0);
+
+function driftFrame(now) {
+  for (let k = strings.length - 1; k >= 0; k--) {
+    const str = strings[k];
+    let head = str.start + D.speed * (now - str.t0) / 1000;
+    if (str.auto) head = head % (riverLen + tailLen);
+    else if (head - tailLen > riverLen) { str.g.remove(); strings.splice(k, 1); continue; }
+    str.beads.forEach((b, i) => {
+      const l = head - i * D.beadSpacing;
+      if (l < 0 || l > riverLen) { b.setAttribute("opacity", 0); return; }
+      const pt = river.getPointAtLength(l);
+      b.setAttribute("cx", pt.x.toFixed(1));
+      b.setAttribute("cy", pt.y.toFixed(1));
+      b.setAttribute("opacity", 1);
+    });
+  }
+}
+mapSvg.addEventListener("click", (e) => {
+  const p = toSvg(mapSvg, e);
+  let best = null, bd = D.launchMaxDist;
+  for (const s of riverSamples) {
+    const d = Math.hypot(s.x - p.x, s.y - p.y);
+    if (d < bd) { bd = d; best = s; }
+  }
+  if (!best) return;
+  const launched = strings.filter(s => !s.auto);
+  if (launched.length >= D.maxUserStrings) {
+    launched[0].g.remove();
+    strings.splice(strings.indexOf(launched[0]), 1);
+  }
+  addString(best.l, false, performance.now());
+  ripple(mapSvg, mapFx, best.x, best.y, 26);
+});
+
+/* ---------- one animation loop for the hero and the map ---------- */
+function tick(now) { heroFrame(now); driftFrame(now); requestAnimationFrame(tick); }
+if (reduceMotion) { heroFrame(0); driftFrame(0); } else { requestAnimationFrame(tick); }
+
+// live state, so a recorder can log where each lantern and string actually is
+window.LANTERNFALL_STATE = { lanterns, strings, stars, press };
+
+/* ---------- lineup ---------- */
+const grid = document.getElementById("lineup-grid");
+CONFIG.performers.forEach((p, i) => {
+  const n = i + 1;
+  const act = document.createElement("article");
+  act.className = "act bill-" + p.bill;
+  act.dataset.id = "act-" + n;
+  act.style.setProperty("--order", CONFIG.staggerOrder.indexOf(i));
+  act.innerHTML =
+    '<h3 class="act-name" data-id="act-' + n + '-name"></h3>' +
+    '<p class="act-meta"><span data-id="act-' + n + '-genre"></span><span data-id="act-' + n + '-time"></span><span data-id="act-' + n + '-stage"></span></p>';
+  act.querySelector("h3").textContent = p.name;
+  const meta = act.querySelectorAll(".act-meta span");
+  meta[0].textContent = p.genre;
+  meta[1].textContent = p.time;
+  meta[2].textContent = p.stage;
+  grid.appendChild(act);
+});
+function playLineup() {
+  grid.classList.remove("play");
+  void grid.offsetWidth;
+  grid.classList.add("play");
+}
+document.getElementById("replay").addEventListener("click", playLineup);
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some(e => e.isIntersecting)) { playLineup(); io.disconnect(); }
+  }, { threshold: 0.25 });
+  io.observe(grid);
+}
+</script>
+</body>
+</html>
